@@ -48,6 +48,7 @@ export class DispatchComponent implements OnInit {
   openModel             : any;
   LoadType              : any;
   LoadBy                : any;
+  selected_number       : string = '';
   invoice_data          : any;
   temp                  : any;
   customer_id           : any;
@@ -646,6 +647,7 @@ async  update(Batch)
         var data = this.invoice_data.find(t=>t.invoice_id == this.LoadBy);
         this.DispatchForm.controls['invoice_id'].setValue(data['invoice_id']);
         this.invoice_id=data.invoice_id;
+        this.selected_number = data.invoice_number;
         await this.api.get('mp_dispatch_item_list.php?type=Invoice&find=invoice_id&value='+this.invoice_id+'&authToken='+environment.authToken).then((data: any) =>
         {
 
@@ -656,7 +658,7 @@ async  update(Batch)
           this.DispatchForm.controls['dispatch_type'].setValue( this.invoice_type);
           const now = new Date();
           // Format the current date and time to match datetime-local format (YYYY-MM-DDTHH:mm)
-          const formattedDate = now.toISOString().slice(0, 16);
+          const formattedDate = this.pipe.transform(now, "yyyy-MM-dd'T'HH:mm");
           this.DispatchForm.controls['datetime'].setValue(formattedDate);
 
 
@@ -678,6 +680,7 @@ async  update(Batch)
           var data = this.dc_list.find(t=>t.dc_id == this.LoadBy);
           this.DispatchForm.controls['dc_id'].setValue(data['dc_id']);
           this.invoice_id=data.dc_id;
+          this.selected_number = data.dc_number;
 
           await this.api.get('mp_dispatch_item_list.php?type=DC&find=dc_id&value='+this.invoice_id+'&authToken='+environment.authToken).then((data: any) =>
           {
@@ -693,7 +696,7 @@ async  update(Batch)
 
             const now = new Date();
             // Format the current date and time to match datetime-local format (YYYY-MM-DDTHH:mm)
-            const formattedDate = now.toISOString().slice(0, 16);
+            const formattedDate = this.pipe.transform(now, "yyyy-MM-dd'T'HH:mm");
             this.DispatchForm.controls['datetime'].setValue(formattedDate);
               if(this.invoice_type =='project')
               {
@@ -992,9 +995,11 @@ async  update(Batch)
     let project_id = this.detail_view['project_id'];
     console.log("type ",type)
      console.log("EditAssoList ",this.EditAssoList)
+    let row_id = '';
     if(type == 'items')
     {
       var id = this.EditAssoList.item_list_id;
+      row_id = delivery_against == 'Invoice' ? this.EditAssoList.invoice_item_id : this.EditAssoList.dc_item_id;
     }
     if(type == 'project')
     {
@@ -1015,7 +1020,7 @@ async  update(Batch)
      var value  =this.detail_view['dc_id'];
     }
     this.loading = true;
-    this.api.get('mp_dispatch_asso_remove.php?id='+id+'&type='+type+'&delivery='+delivery_against+'&authToken='+environment.authToken).then((data: any) =>
+    this.api.get('mp_dispatch_asso_remove.php?id='+id+'&row_id='+row_id+'&dispatch_id='+this.detail_view['id']+'&type='+type+'&delivery='+delivery_against+'&authToken='+environment.authToken).then((data: any) =>
     {
       if(data.status == "success")
       {
@@ -1034,6 +1039,11 @@ async  update(Batch)
             }
         }).catch(error => {this.toastrService.error('Something went wrong');
             this.loading = false;});
+      }
+      else
+      {
+        this.toastrService.error('Item not removed');
+        this.loading = false;
       }
     }).catch(error => {this.toastrService.error('Something went wrong');
     this.loading = false;});
